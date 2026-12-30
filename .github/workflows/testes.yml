@@ -1,0 +1,40 @@
+# Testes do back-end (sem rede: Datasphere falso e dados simulados) e do painel (motor e adaptador).
+name: Testes
+
+on:
+  push:
+    paths: ["backend/**", "painel/**", "frontend/**", ".github/workflows/testes.yml"]
+  pull_request:
+    paths: ["backend/**", "painel/**", "frontend/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r backend/requirements.txt
+      - working-directory: backend
+        run: python -m unittest discover -s tests -t . -v
+
+  painel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - working-directory: painel
+        run: node --test tests/motor.test.js tests/adapter.test.js
+      - name: O HTML publicado está em dia com a fonte
+        run: python3 painel/scripts/build.py && git diff --exit-code frontend/index.html
